@@ -1,18 +1,20 @@
-# Publica uma release no GitHub quando é enviada uma tag de versão, por exemplo:
-#   git tag v1.0.0 && git push origin v1.0.0
+# Compila, assina e publica uma release no GitHub. Corre só quando é lançado à mão, para
+# não falhar sempre que se cria uma tag numa release manual (o repositório não precisa dos
+# secrets da chave para isso).
+#
+# Para usar: Actions → Release → Run workflow → "Use workflow from" → Tags → vX.Y.Z.
 #
 # Precisa destes secrets no repositório (Settings → Secrets and variables → Actions):
-#   KEYSTORE_BASE64    o ficheiro .jks codificado em base64
+#   KEYSTORE_BASE64    o ficheiro da chave codificado em base64
 #   KEYSTORE_PASSWORD  palavra-passe do keystore
 #   KEY_ALIAS          alias da chave
 #   KEY_PASSWORD       palavra-passe da chave
-# Ver RELEASE.md para os criar.
+# Ver RELEASE.md.
 
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write # criar a release e anexar ficheiros
@@ -32,6 +34,10 @@ jobs:
 
       - name: Confirmar versão e notas da release
         run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::Lança o workflow a partir de uma tag (Use workflow from → Tags → vX.Y.Z)."
+            exit 1
+          fi
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           APP_VERSION=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
           if [ "$TAG_VERSION" != "$APP_VERSION" ]; then

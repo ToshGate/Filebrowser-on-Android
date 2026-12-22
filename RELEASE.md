@@ -49,16 +49,11 @@ Em macOS/Linux: `base64 -w0 caminho/para/a/chave` (no macOS, sem `-w0`).
 1. Compila e assina o APK (`gradlew assembleRelease`) e muda-lhe o nome para `Filebrowser.on.Android.vX.Y.Z.apk`.
 2. Em *Releases → Draft a new release*, cria a tag `vX.Y.Z` a partir do `main`, dá-lhe o título `File Browser on Android vX.Y.Z`, cola o texto de `.github/release-notes/vX.Y.Z.md` e anexa o APK e o `SHA256SUMS.txt`.
 
-**Release automática** (opcional, precisa dos secrets do passo 2):
-
-```
-git tag v1.3.1
-git push origin main v1.3.1
-```
+**Release automática** (opcional, precisa dos secrets do passo 2): depois de criar a tag (por exemplo com `git tag v1.3.1` e `git push origin main v1.3.1`), vai a *Actions → Release → Run workflow* e escolhe a tag em *Use workflow from → Tags*. O workflow não corre sozinho com as tags, para não falhar nas releases manuais.
 
 O workflow `Release` compila, assina e cria a release com `Filebrowser.on.Android.v1.3.1.apk` e `SHA256SUMS.txt`. O `.aab` (para a Play Store) e o `mapping.txt` (para ler crashes, porque o código release está ofuscado) ficam como artefactos privados da execução, durante 90 dias.
 
-O workflow falha de propósito se a tag não corresponder ao `APP_VERSION_NAME`, se faltarem as notas da release ou se faltarem os secrets. Sem secrets, uma tag criada na release manual também o faz correr e falhar; é inofensivo.
+O workflow falha de propósito se a tag não corresponder ao `APP_VERSION_NAME`, se faltarem as notas da release ou se faltarem os secrets.
 
 ## 5. Play Store (opcional)
 
