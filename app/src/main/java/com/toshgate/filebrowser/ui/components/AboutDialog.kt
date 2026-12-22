@@ -42,8 +42,8 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "As credenciais ficam guardadas só neste telemóvel, cifradas, e são enviadas " +
-                        "apenas para o servidor que indicares.",
+                    "Os servidores e as palavras-passe ficam guardados só neste telemóvel, cifrados, e " +
+                        "cada palavra-passe é enviada apenas para o seu servidor.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(

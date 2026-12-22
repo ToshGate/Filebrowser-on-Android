@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFolderUpload
@@ -43,6 +45,8 @@ fun ItemActionsSheet(
     onOpen: () -> Unit,
     onDownload: () -> Unit,
     onDownloadZip: () -> Unit,
+    onCopy: () -> Unit,
+    onMove: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -62,6 +66,8 @@ fun ItemActionsSheet(
         if (item.isDir) {
             SheetAction(Icons.Default.FolderZip, "Descarregar como ZIP", onDownloadZip)
         }
+        SheetAction(Icons.Default.ContentCopy, "Copiar para…", onCopy)
+        SheetAction(Icons.AutoMirrored.Filled.DriveFileMove, "Mover para…", onMove)
         SheetAction(Icons.Default.Edit, "Mudar o nome", onRename)
         SheetAction(Icons.Default.Delete, "Apagar", onDelete, tint = MaterialTheme.colorScheme.error)
         Spacer(Modifier.height(16.dp))

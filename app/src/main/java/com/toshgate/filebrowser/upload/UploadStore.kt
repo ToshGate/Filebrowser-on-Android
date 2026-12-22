@@ -8,6 +8,8 @@ import com.toshgate.filebrowser.transfer.TransferStore
 
 data class UploadRecord(
     override val id: String = "",
+    /** Servidor de destino: o upload continua lá mesmo que se mude de servidor na app. */
+    override val serverId: String = "",
     val uri: String = "",
     override val name: String = "",
     val remoteDir: String = "/",

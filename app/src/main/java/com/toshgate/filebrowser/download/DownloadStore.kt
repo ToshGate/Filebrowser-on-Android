@@ -14,12 +14,16 @@ enum class DownloadKind {
 
 data class DownloadRecord(
     override val id: String = "",
+    /** Servidor de origem. */
+    override val serverId: String = "",
     val remotePath: String = "",
     override val name: String = "",
     override val size: Long = -1,
     val received: Long = 0,
     override val status: TransferStatus = TransferStatus.QUEUED,
     val kind: DownloadKind = DownloadKind.FILE,
+    /** ZIP de vários itens: nomes dentro da pasta [remotePath]. null = a pasta inteira. */
+    val archiveFiles: List<String>? = null,
     /** Documento local onde escrever. Nos downloads de pasta é criado só quando o ficheiro começa. */
     val localUri: String? = null,
     /** Pasta local (documento SAF) onde criar o ficheiro, nos downloads de pasta. */

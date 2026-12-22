@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A app liga-se a servidores escolhidos pelo utilizador, muitas vezes na rede de casa
+  (ex.: http://192.168.1.x:8080), por isso tem de permitir http://. O editor de servidores
+  avisa que essas ligações não são cifradas. Os certificados aceites para https:// continuam
+  a ser só os do sistema.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

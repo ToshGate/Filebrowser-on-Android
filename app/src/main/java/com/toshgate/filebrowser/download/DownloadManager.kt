@@ -13,7 +13,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.toshgate.filebrowser.data.FatalApiException
-import com.toshgate.filebrowser.data.FileBrowserRepository
+import com.toshgate.filebrowser.data.ConnectionManager
 import com.toshgate.filebrowser.data.Resource
 import com.toshgate.filebrowser.transfer.TransferStatus
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +37,7 @@ data class FolderDownloadResult(
 class DownloadManager(
     context: Context,
     private val store: DownloadStore,
-    private val repository: FileBrowserRepository,
+    private val connections: ConnectionManager,
 ) {
     private val context = context.applicationContext
     private val resolver = this.context.contentResolver
@@ -46,12 +46,13 @@ class DownloadManager(
     // --- Enfileirar ---
 
     /** [target] vem de ACTION_CREATE_DOCUMENT: o utilizador escolheu nome e sítio. */
-    fun enqueueFile(item: Resource, target: Uri) {
+    fun enqueueFile(serverId: String, item: Resource, target: Uri) {
         takeGrant(target)
         store.add(
             listOf(
                 DownloadRecord(
                     id = UUID.randomUUID().toString(),
+                    serverId = serverId,
                     remotePath = item.path,
                     name = item.name,
                     size = item.size,
@@ -65,12 +66,13 @@ class DownloadManager(
     }
 
     /** Pasta como um único ZIP gerado pelo servidor. */
-    fun enqueueArchive(folder: Resource, target: Uri) {
+    fun enqueueArchive(serverId: String, folder: Resource, target: Uri) {
         takeGrant(target)
         store.add(
             listOf(
                 DownloadRecord(
                     id = UUID.randomUUID().toString(),
+                    serverId = serverId,
                     remotePath = folder.path,
                     name = "${folder.name}.zip",
                     size = -1,
@@ -88,55 +90,94 @@ class DownloadManager(
      * As pastas locais são criadas já; os ficheiros só quando o download de cada um começa.
      * Se já existir uma pasta com o mesmo nome no destino, o sistema cria "Nome (1)".
      */
-    suspend fun enqueueFolder(folder: Resource, treeUri: Uri): FolderDownloadResult = withContext(Dispatchers.IO) {
+    suspend fun enqueueFolder(serverId: String, folder: Resource, treeUri: Uri): FolderDownloadResult =
+        enqueueItems(serverId, listOf(folder), treeUri, batchName = folder.name)
+
+    /**
+     * Descarrega vários ficheiros e pastas para dentro de [treeUri]. As pastas são recriadas com
+     * as subpastas; tudo fica num só grupo no painel de transferências.
+     */
+    suspend fun enqueueItems(
+        serverId: String,
+        items: List<Resource>,
+        treeUri: Uri,
+        batchName: String,
+    ): FolderDownloadResult = withContext(Dispatchers.IO) {
         takeGrant(treeUri)
         try {
             val treeDoc = DocumentsContract.buildDocumentUriUsingTree(
                 treeUri, DocumentsContract.getTreeDocumentId(treeUri)
             )
-            val rootDoc = createDirectory(treeDoc, folder.name)
             val batchId = UUID.randomUUID().toString()
             val now = System.currentTimeMillis()
             val records = mutableListOf<DownloadRecord>()
             var skipped = 0
 
+            fun fileRecord(item: Resource, localDir: Uri) = DownloadRecord(
+                id = UUID.randomUUID().toString(),
+                serverId = serverId,
+                remotePath = item.path,
+                name = item.name,
+                size = item.size,
+                kind = DownloadKind.FILE,
+                localParentUri = localDir.toString(),
+                treeUri = treeUri.toString(),
+                addedAt = now,
+                batchId = batchId,
+                batchName = batchName,
+            )
+
             val queue = ArrayDeque<Pair<String, Uri>>()
-            queue.add(folder.path to rootDoc)
+            for (item in items) {
+                // Os itens escolhidos entram sempre, mesmo que sejam ligações simbólicas.
+                if (item.isDir) queue.add(item.path to createDirectory(treeDoc, item.name))
+                else records += fileRecord(item, treeDoc)
+            }
             while (queue.isNotEmpty()) {
                 currentCoroutineContext().ensureActive()
                 val (remoteDir, localDir) = queue.removeFirst()
-                for (item in repository.list(remoteDir).items.orEmpty()) {
+                for (item in connections.get(serverId).list(remoteDir).items.orEmpty()) {
                     if (item.isDir) {
-                        // Ligações simbólicas para pastas podem criar ciclos.
+                        // Ligações simbólicas para pastas, dentro das pastas, podem criar ciclos.
                         if (item.isSymlink) {
                             skipped++
                         } else {
                             queue.add(item.path to createDirectory(localDir, item.name))
                         }
                     } else {
-                        records += DownloadRecord(
-                            id = UUID.randomUUID().toString(),
-                            remotePath = item.path,
-                            name = item.name,
-                            size = item.size,
-                            kind = DownloadKind.FILE,
-                            localParentUri = localDir.toString(),
-                            treeUri = treeUri.toString(),
-                            addedAt = now,
-                            batchId = batchId,
-                            batchName = folder.name,
-                        )
+                        records += fileRecord(item, localDir)
                     }
                 }
             }
 
             store.add(records)
             if (records.isEmpty()) releaseGrantIfUnused(treeUri.toString()) else ensureWorker()
-            FolderDownloadResult(folder.name, records.size, records.sumOf { it.size }, skipped)
+            FolderDownloadResult(batchName, records.size, records.sumOf { it.size }, skipped)
         } catch (e: Exception) {
             releaseGrantIfUnused(treeUri.toString())
             throw e
         }
+    }
+
+    /** Vários itens da pasta [parentDir] num único ZIP gerado pelo servidor. */
+    fun enqueueArchiveOf(serverId: String, parentDir: String, names: List<String>, target: Uri, zipName: String) {
+        takeGrant(target)
+        store.add(
+            listOf(
+                DownloadRecord(
+                    id = UUID.randomUUID().toString(),
+                    serverId = serverId,
+                    remotePath = parentDir,
+                    name = zipName,
+                    size = -1,
+                    kind = DownloadKind.ARCHIVE,
+                    archiveFiles = names,
+                    localUri = target.toString(),
+                    addedAt = System.currentTimeMillis(),
+                )
+            )
+        )
+        ensureWorker()
     }
 
     fun ensureWorker() {
@@ -173,6 +214,11 @@ class DownloadManager(
             it.batchId == batchId && (it.status == TransferStatus.PAUSED || it.status == TransferStatus.FAILED)
         }) { it.resumed() }
         ensureWorker()
+    }
+
+    /** Ao terminar sessão ou remover um servidor: cancela tudo o que lhe pertence. */
+    suspend fun cancelServer(serverId: String) {
+        cancelRecords(store.items.value.filter { it.serverId == serverId })
     }
 
     suspend fun cancelBatch(batchId: String) {

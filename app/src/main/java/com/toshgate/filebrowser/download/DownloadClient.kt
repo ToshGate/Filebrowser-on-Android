@@ -4,10 +4,10 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.toshgate.filebrowser.data.FatalApiException
-import com.toshgate.filebrowser.data.FileBrowserRepository
+import com.toshgate.filebrowser.data.ConnectionManager
+import com.toshgate.filebrowser.data.ServerConnection
 import com.toshgate.filebrowser.data.RemotePath
 import com.toshgate.filebrowser.data.SessionExpiredException
-import com.toshgate.filebrowser.data.SessionStore
 import com.toshgate.filebrowser.data.httpError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -20,17 +20,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.Closeable
+import java.net.URLEncoder
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
 data class DownloadJob(
+    val serverId: String,
     val remotePath: String,
     val archive: Boolean,
+    /** Só estes nomes dentro da pasta (selecção múltipla). null = a pasta inteira. */
+    val archiveFiles: List<String>? = null,
     /** Tamanho esperado (-1 se desconhecido). */
     val expectedSize: Long,
     val lastModified: String?,
@@ -53,10 +56,8 @@ interface DownloadListener {
  *  - Sem permissão de download o servidor responde 202 com corpo vazio (não 403).
  */
 class DownloadClient(
-    private val session: SessionStore,
-    private val client: OkHttpClient,
+    private val connections: ConnectionManager,
     private val resolver: ContentResolver,
-    private val repository: FileBrowserRepository,
 ) {
     private class State(var restartFromZero: Boolean = false)
 
@@ -82,7 +83,8 @@ class DownloadClient(
     }
 
     private suspend fun runOnce(job: DownloadJob, state: State, listener: DownloadListener) {
-        repository.renewIfNeeded()
+        val conn = connections.get(job.serverId)
+        conn.renewIfNeeded()
         val target = listener.target()
 
         var offset = if (job.archive || state.restartFromZero) 0L else localLength(target)
@@ -95,7 +97,7 @@ class DownloadClient(
 
         openOutput(target, offset).use { output ->
             val request = Request.Builder()
-                .url(rawUrl(job))
+                .url(rawUrl(conn, job))
                 .get()
                 // Sem compressão transparente: os offsets têm de corresponder a bytes do ficheiro.
                 .header("Accept-Encoding", "identity")
@@ -108,7 +110,7 @@ class DownloadClient(
                 }
                 .build()
 
-            val call = client.newCall(request)
+            val call = conn.client.newCall(request)
             coroutineScope {
                 // A leitura do corpo é bloqueante: se a coroutine for cancelada (pausa), cancelar
                 // a chamada fecha o socket e desbloqueia a leitura.
@@ -180,13 +182,21 @@ class DownloadClient(
         return received
     }
 
-    private fun rawUrl(job: DownloadJob): HttpUrl {
-        val base = session.baseUrl.toHttpUrlOrNull() ?: throw SessionExpiredException()
+    private fun rawUrl(conn: ServerConnection, job: DownloadJob): HttpUrl {
+        val base = conn.baseUrl.toHttpUrlOrNull() ?: throw SessionExpiredException()
         return base.newBuilder().apply {
             addPathSegment("api")
             addPathSegment("raw")
             RemotePath.segments(job.remotePath).forEach { addPathSegment(it) }
-            if (job.archive) addQueryParameter("algo", "zip")
+            if (job.archive) {
+                job.archiveFiles?.let { names ->
+                    // O servidor separa por vírgulas e descodifica cada nome uma vez (raw.go):
+                    // codifica-se aqui cada nome, e o addQueryParameter faz a segunda codificação.
+                    // %20 e não "+", porque o servidor trata "+" como literal.
+                    addQueryParameter("files", names.joinToString(",") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") })
+                }
+                addQueryParameter("algo", "zip")
+            }
         }.build()
     }
 

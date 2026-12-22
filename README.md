@@ -1,5 +1,9 @@
 # File Browser para Android
 
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.3.0-blue)](https://github.com/ToshGate/Filebrowser-on-Android/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](#requisitos)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](LICENSE)
+
 Cliente Android nativo para servidores [File Browser](https://github.com/filebrowser/filebrowser): navegar, enviar e descarregar ficheiros no teu servidor a partir do telemóvel.
 
 > Esta app não é oficial nem está associada ao projecto File Browser.
@@ -10,22 +14,41 @@ Cliente Android nativo para servidores [File Browser](https://github.com/filebro
 - **Miniaturas** de imagens e ícones por tipo de ficheiro.
 - **Uploads** de ficheiros e de pastas inteiras pelo protocolo TUS, em blocos de 10 MiB, com pausa, retoma e continuação depois de falhas de rede ou de fechar a app.
 - **Downloads** de ficheiros (com retoma), de pastas (mantendo a estrutura) ou de pastas como ZIP.
-- **Gestão**: criar pastas, mudar o nome, apagar.
-- **Sessão persistente** opcional: palavra-passe cifrada com o Android Keystore e renovação automática do token.
+- **Gestão**: criar pastas, copiar, mover, mudar o nome, apagar.
+- **Selecção múltipla**: descarregar (também como um único ZIP), copiar, mover e apagar vários itens de uma vez.
+- **Vários servidores** guardados, com mudança rápida entre eles; as transferências de cada servidor continuam em segundo plano.
+- **HTTPS e HTTP**: servidores na Internet ou na rede local (`http://`, com aviso de ligação sem cifra).
+- **Sessão persistente** opcional por servidor: palavra-passe cifrada com o Android Keystore e renovação automática do token.
+- **Bloqueio com impressão digital**, rosto ou PIN do telemóvel.
 - **Material 3**, com cores dinâmicas e ícone temático.
 
 ## Requisitos
 
 - Android 8.0 (API 26) ou mais recente.
-- Servidor File Browser acessível por HTTPS.
+- Servidor File Browser acessível por HTTPS ou HTTP.
+
+## Instalação
+
+Descarrega o `Filebrowser.on.Android.v1.3.0.apk` da [página de releases](https://github.com/ToshGate/Filebrowser-on-Android/releases/latest) e abre-o no telemóvel. Cada release inclui um `SHA256SUMS.txt` para verificares o ficheiro.
+
+> **Quem tem a v1.0.0:** a partir da 1.3.0 o APK é assinado com outra chave. Desinstala a 1.0.0 antes de instalar a versão nova; isso apaga os servidores guardados e a fila de transferências.
+
+## Limitações
+
+- Copiar e mover funcionam só dentro do mesmo servidor (a API do File Browser não copia entre servidores).
+- Copiar ou mover uma pasta grande é um único pedido ao servidor: a app espera até 30 minutos pela resposta.
+- Num ZIP gerado pelo servidor o tamanho só se conhece no fim, e uma interrupção obriga a recomeçar.
+- Retomar downloads exige que o destino no telemóvel aceite escrita a partir do meio do ficheiro; alguns serviços na nuvem não aceitam, e nesses o ficheiro recomeça.
+- Para `https://` são aceites só certificados reconhecidos pelo Android (certificados auto-assinados não).
+- Não é possível escolher a raiz do armazenamento interno nem a pasta `Download` em si para carregar uma pasta (restrição do Android 11+).
 
 ## Compilar
 
 Requer o Android Studio (com o JDK 17 incluído) e a plataforma Android 36.
 
 ```
-git clone <url-deste-repositório>
-cd filebrowser-android
+git clone https://github.com/ToshGate/Filebrowser-on-Android.git
+cd Filebrowser-on-Android
 ./gradlew assembleDebug        # Windows: gradlew assembleDebug
 ```
 
@@ -38,7 +61,8 @@ O build debug instala-se como "File Browser (debug)" (`com.toshgate.filebrowser.
 ```
 app/src/main/java/com/toshgate/filebrowser/
 ├── AppGraph.kt          dependências partilhadas entre a UI e os workers
-├── data/                API, sessão, credenciais cifradas, re-login automático
+├── data/                API, servidores guardados, credenciais cifradas, ligação por servidor
+├── security/            bloqueio da app com impressão digital
 ├── upload/              cliente TUS, fila de uploads, worker, leitura de pastas
 ├── download/            cliente de downloads (/api/raw), fila e worker
 ├── transfer/            estado e persistência comuns a uploads e downloads
@@ -47,12 +71,22 @@ app/src/main/java/com/toshgate/filebrowser/
 
 ## Releases
 
-As releases são publicadas automaticamente pelo GitHub Actions ao enviar uma tag `v*`. O processo completo (chave de assinatura, secrets, versões) está em [RELEASE.md](RELEASE.md). Histórico de alterações em [CHANGELOG.md](CHANGELOG.md).
+O processo de release (chave de assinatura, versões, workflow opcional do GitHub Actions) está em [RELEASE.md](RELEASE.md). Histórico de alterações em [CHANGELOG.md](CHANGELOG.md).
+
+## Desenvolvimento com IA
+
+🤖 Esta app foi desenvolvida com recurso a inteligência artificial (código com o Claude, da Anthropic; ícone com o Gemini, da Google). Foi testada num dispositivo real, mas pode conter erros — reporte-os em [Issues](https://github.com/ToshGate/Filebrowser-on-Android/issues).
 
 ## Privacidade
 
-A app não recolhe dados. As credenciais ficam guardadas só no dispositivo e são enviadas apenas para o servidor indicado. Ver [PRIVACY.md](PRIVACY.md).
+A app não recolhe dados. Os servidores e as credenciais ficam guardados só no dispositivo e cada palavra-passe é enviada apenas para o seu servidor. Com `http://` a ligação não é cifrada; usa-o só na rede local ou numa VPN. Ver [PRIVACY.md](PRIVACY.md).
 
 ## Licença
 
 Distribuído sob a licença MIT. Ver [LICENSE](LICENSE).
+
+## Créditos
+
+- [File Browser](https://github.com/filebrowser/filebrowser), o servidor para o qual esta app foi feita.
+- O robot Android é reproduzido ou modificado a partir de trabalho criado e partilhado pela Google, usado de acordo com a licença [Creative Commons 3.0 Attribution](https://creativecommons.org/licenses/by/3.0/).
+- Bibliotecas de código aberto sob a licença Apache 2.0: AndroidX e Jetpack Compose, Kotlin e kotlinx.coroutines, Retrofit, OkHttp, Gson e Coil.

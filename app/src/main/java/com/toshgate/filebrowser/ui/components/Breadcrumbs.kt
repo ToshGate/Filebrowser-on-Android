@@ -24,10 +24,16 @@ import com.toshgate.filebrowser.data.RemotePath
 
 /** Caminho actual como chips; tocar num segmento vai para essa pasta. */
 @Composable
-fun Breadcrumbs(path: String, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+fun Breadcrumbs(
+    path: String,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Rótulo do primeiro chip (a raiz): o nome do servidor. */
+    rootLabel: String = "Início",
+) {
     val segments = RemotePath.segments(path)
     // (rótulo, caminho) desde a raiz até à pasta actual.
-    val crumbs = listOf("Início" to "/") + segments.indices.map { i ->
+    val crumbs = listOf(rootLabel to "/") + segments.indices.map { i ->
         segments[i] to "/" + segments.subList(0, i + 1).joinToString("/")
     }
     val state = rememberLazyListState()

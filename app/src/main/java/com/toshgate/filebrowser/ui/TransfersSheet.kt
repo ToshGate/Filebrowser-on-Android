@@ -63,6 +63,8 @@ class TransferActions(
     val overrideBatch: ((String) -> Unit)? = null,
     /** Downloads: abrir o ficheiro descarregado. */
     val open: ((String) -> Unit)? = null,
+    /** Nome do servidor de uma transferência; null quando só há um servidor (não vale a pena mostrar). */
+    val serverName: (String) -> String? = { null },
 )
 
 const val TAB_UPLOADS = 0
@@ -267,7 +269,7 @@ private fun TransferRow(record: Transfer<*>, actions: TransferActions, indent: B
         supportingContent = {
             Column {
                 Text(
-                    statusText(record, showDestination = !indent, canOpen = canOpen),
+                    statusText(record, showDestination = !indent, canOpen = canOpen, server = actions.serverName(record.serverId)),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (record.status == TransferStatus.FAILED) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -325,7 +327,7 @@ private fun TransferRow(record: Transfer<*>, actions: TransferActions, indent: B
     )
 }
 
-private fun statusText(r: Transfer<*>, showDestination: Boolean, canOpen: Boolean): String {
+private fun statusText(r: Transfer<*>, showDestination: Boolean, canOpen: Boolean, server: String?): String {
     val percent = (r.fraction * 100).toInt()
     val bytes = if (r.size >= 0) "${formatSize(r.transferred)} de ${formatSize(r.size)}" else formatSize(r.transferred)
     val progress = if (r.size >= 0) "$bytes ($percent%)" else bytes
@@ -336,7 +338,8 @@ private fun statusText(r: Transfer<*>, showDestination: Boolean, canOpen: Boolea
         TransferStatus.DONE -> buildString {
             append(formatSize(r.size.coerceAtLeast(r.transferred)))
             val destination = r.destination
-            if (showDestination && destination != null) append(" em $destination")
+            if (showDestination && destination != null) append(" em ${server?.let { "$it: " }.orEmpty()}$destination")
+            else if (showDestination && server != null) append(" · $server")
             if (canOpen) append(". Toca para abrir.")
         }
         TransferStatus.FAILED -> r.error ?: "Falhou."

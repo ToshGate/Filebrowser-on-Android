@@ -37,7 +37,6 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private class StoppedByUser : Exception()
 
     @Volatile private var networkDown = false
-    @Volatile private var sessionExpired = false
 
     override suspend fun doWork(): Result {
         val graph = AppGraph.get(applicationContext)
@@ -57,7 +56,6 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 ticker.cancel()
             }
             when {
-                sessionExpired -> Result.failure()
                 networkDown -> Result.retry()
                 else -> Result.success()
             }
@@ -70,7 +68,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private suspend fun lane(graph: AppGraph) {
-        while (!networkDown && !sessionExpired) {
+        while (!networkDown) {
             val record = graph.downloadStore.claimNext() ?: return
             process(graph, record)
         }
@@ -89,8 +87,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
                 graph.downloadClient.download(
                     DownloadJob(
+                        serverId = record.serverId,
                         remotePath = record.remotePath,
                         archive = record.kind == DownloadKind.ARCHIVE,
+                        archiveFiles = record.archiveFiles,
                         expectedSize = record.size,
                         lastModified = record.lastModified,
                     ),
@@ -130,7 +130,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         } catch (e: CancellationException) {
             throw e
         } catch (e: SessionExpiredException) {
-            sessionExpired = true
+            // Só este servidor ficou sem sessão: os uploads/downloads dos outros continuam.
             fail(store, id, e.message)
         } catch (e: FatalApiException) {
             fail(store, id, e.message)

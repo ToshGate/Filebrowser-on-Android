@@ -40,7 +40,6 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private class StoppedByUser : Exception()
 
     @Volatile private var networkDown = false
-    @Volatile private var sessionExpired = false
 
     override suspend fun doWork(): Result {
         val graph = AppGraph.get(applicationContext)
@@ -60,7 +59,6 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 ticker.cancel()
             }
             when {
-                sessionExpired -> Result.failure()
                 networkDown -> Result.retry()
                 else -> Result.success()
             }
@@ -74,7 +72,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 
     private suspend fun lane(graph: AppGraph) {
-        while (!networkDown && !sessionExpired) {
+        while (!networkDown) {
             val record = graph.uploadStore.claimNext() ?: return
             process(graph, record)
         }
@@ -94,6 +92,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 }
                 graph.tus.upload(
                     TusJob(
+                        serverId = record.serverId,
                         uri = Uri.parse(record.uri),
                         remotePath = record.remotePath,
                         size = record.size,
@@ -126,7 +125,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         } catch (e: CancellationException) {
             throw e
         } catch (e: SessionExpiredException) {
-            sessionExpired = true
+            // Só este servidor ficou sem sessão: os uploads/downloads dos outros continuam.
             fail(store, id, e.message)
         } catch (e: ConflictException) {
             store.update(id, flush = true) {

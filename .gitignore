@@ -21,3 +21,10 @@ keystore.properties
 *.jks
 *.keystore
 release/
+
+# Chaves, configuração local e binários: nunca no repositório
+*.p12
+key store
+key_store
+*.apk
+*.aab

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import com.toshgate.filebrowser.data.RemotePath
+import com.toshgate.filebrowser.data.Resource
 
 /** Diálogo para criar pasta / renomear. Selecciona o nome sem a extensão, como no desktop. */
 @Composable
@@ -62,14 +63,27 @@ fun NameDialog(
 }
 
 @Composable
-fun ConfirmDeleteDialog(name: String, isDir: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDeleteDialog(items: List<Resource>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val single = items.singleOrNull()
+    val dirs = items.count { it.isDir }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Apagar ${if (isDir) "pasta" else "ficheiro"}?") },
+        title = {
+            Text(
+                when {
+                    single != null -> "Apagar ${if (single.isDir) "pasta" else "ficheiro"}?"
+                    else -> "Apagar ${items.size} itens?"
+                }
+            )
+        },
         text = {
             Text(
-                if (isDir) "\"$name\" e todo o seu conteúdo serão apagados."
-                else "\"$name\" será apagado."
+                when {
+                    single != null && single.isDir -> "\"${single.name}\" e todo o seu conteúdo serão apagados."
+                    single != null -> "\"${single.name}\" será apagado."
+                    dirs > 0 -> "Os ${items.size} itens seleccionados serão apagados, incluindo o conteúdo de $dirs pasta(s)."
+                    else -> "Os ${items.size} ficheiros seleccionados serão apagados."
+                }
             )
         },
         confirmButton = {

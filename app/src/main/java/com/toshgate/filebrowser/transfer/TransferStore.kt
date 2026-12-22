@@ -17,6 +17,8 @@ enum class TransferStatus { QUEUED, RUNNING, PAUSED, DONE, FAILED, CANCELLED }
 /** O que uploads e downloads têm em comum — é o que a fila e o painel precisam de saber. */
 interface Transfer<T : Transfer<T>> {
     val id: String
+    /** Servidor a que a transferência pertence. */
+    val serverId: String
     val name: String
     /** Tamanho total em bytes, ou -1 se desconhecido (ex.: ZIP gerado pelo servidor). */
     val size: Long

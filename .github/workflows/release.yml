@@ -68,16 +68,16 @@ jobs:
         run: |
           V="$GITHUB_REF_NAME"
           mkdir -p dist extra
-          cp app/build/outputs/apk/release/app-release.apk "dist/FileBrowser-$V.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/Filebrowser.on.Android.$V.apk"
           (cd dist && sha256sum * > SHA256SUMS.txt)
-          cp app/build/outputs/bundle/release/app-release.aab "extra/FileBrowser-$V.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "extra/Filebrowser.on.Android.$V.aab"
           cp app/build/outputs/mapping/release/mapping.txt "extra/mapping-$V.txt"
 
       # O APK e os checksums vão para a release pública.
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          name: File Browser ${{ github.ref_name }}
+          name: File Browser on Android ${{ github.ref_name }}
           body_path: .github/release-notes/${{ github.ref_name }}.md
           files: dist/*
 

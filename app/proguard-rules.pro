@@ -15,6 +15,8 @@
 -keep class com.toshgate.filebrowser.data.LoginRequest { *; }
 -keep class com.toshgate.filebrowser.data.Resource { *; }
 -keep class com.toshgate.filebrowser.data.Listing { *; }
+# Lista de servidores guardada como JSON.
+-keep class com.toshgate.filebrowser.data.ServerProfile { *; }
 # Uploads e downloads persistidos em SharedPreferences como JSON: renomear os campos entre
 # versões faria perder a fila guardada.
 -keep class com.toshgate.filebrowser.upload.UploadRecord { *; }

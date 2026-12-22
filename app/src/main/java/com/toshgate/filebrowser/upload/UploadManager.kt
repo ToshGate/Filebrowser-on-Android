@@ -12,7 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import com.toshgate.filebrowser.data.FileBrowserRepository
+import com.toshgate.filebrowser.data.ConnectionManager
 import com.toshgate.filebrowser.data.RemotePath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,7 +39,7 @@ class UploadManager(
     context: Context,
     private val store: UploadStore,
     private val tus: TusClient,
-    private val repository: FileBrowserRepository,
+    private val connections: ConnectionManager,
 ) {
     private val context = context.applicationContext
     private val workManager = WorkManager.getInstance(this.context)
@@ -47,7 +47,7 @@ class UploadManager(
     // --- Enfileirar ---
 
     /** Ficheiros escolhidos com ACTION_OPEN_DOCUMENT. */
-    suspend fun enqueueFiles(uris: List<Uri>, remoteDir: String): EnqueueResult = withContext(Dispatchers.IO) {
+    suspend fun enqueueFiles(serverId: String, uris: List<Uri>, remoteDir: String): EnqueueResult = withContext(Dispatchers.IO) {
         val skipped = mutableListOf<String>()
         val now = System.currentTimeMillis()
         val records = uris.mapNotNull { uri ->
@@ -59,6 +59,7 @@ class UploadManager(
             takeGrant(uri)
             UploadRecord(
                 id = UUID.randomUUID().toString(),
+                serverId = serverId,
                 uri = uri.toString(),
                 name = info.first,
                 remoteDir = RemotePath.normalize(remoteDir),
@@ -76,7 +77,7 @@ class UploadManager(
      * [remoteDir] com o mesmo nome; se já existir, o conteúdo é juntado (ficheiros com o
      * mesmo nome ficam em conflito e podem ser substituídos a partir do painel).
      */
-    suspend fun enqueueFolder(treeUri: Uri, remoteDir: String): FolderEnqueueResult = withContext(Dispatchers.IO) {
+    suspend fun enqueueFolder(serverId: String, treeUri: Uri, remoteDir: String): FolderEnqueueResult = withContext(Dispatchers.IO) {
         takeGrant(treeUri)
         val scan = try {
             FolderScanner.scan(context.contentResolver, treeUri)
@@ -91,6 +92,7 @@ class UploadManager(
         val records = scan.files.map { file ->
             UploadRecord(
                 id = UUID.randomUUID().toString(),
+                serverId = serverId,
                 uri = file.uri.toString(),
                 name = file.name,
                 remoteDir = RemotePath.join(root, file.relativeDir),
@@ -107,7 +109,7 @@ class UploadManager(
         var failed = 0
         for (dir in scan.emptyDirs) {
             try {
-                repository.mkdirs(RemotePath.join(root, dir))
+                connections.get(serverId).mkdirs(RemotePath.join(root, dir))
                 created++
             } catch (e: Exception) {
                 failed++
@@ -185,6 +187,11 @@ class UploadManager(
         ensureWorker()
     }
 
+    /** Ao terminar sessão ou remover um servidor: cancela tudo o que lhe pertence. */
+    suspend fun cancelServer(serverId: String) {
+        cancelRecords(store.items.value.filter { it.serverId == serverId })
+    }
+
     suspend fun cancelBatch(batchId: String) {
         cancelRecords(store.items.value.filter { it.batchId == batchId })
     }
@@ -239,7 +246,7 @@ class UploadManager(
         }
         withContext(Dispatchers.IO) {
             records.filter { it.created && it.status != TransferStatus.DONE }.forEach { record ->
-                runCatching { tus.abort(record.remotePath) }
+                runCatching { tus.abort(record.serverId, record.remotePath) }
             }
         }
         store.remove(ids)
