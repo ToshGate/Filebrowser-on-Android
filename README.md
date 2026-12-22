@@ -11,6 +11,24 @@ Cliente Android nativo para servidores [File Browser](https://github.com/filebro
 
 > Esta app não é oficial nem está associada ao projecto File Browser.
 
+## Capturas de ecrã
+
+<p align="center">
+  <img src="docs/screenshots/ficheiros.png" width="200" alt="Lista de ficheiros com o progresso dos envios">
+  <img src="docs/screenshots/fotografias.png" width="200" alt="Pasta com miniaturas de imagens">
+  <img src="docs/screenshots/seleccao.png" width="200" alt="Selecção múltipla">
+  <img src="docs/screenshots/copiar.png" width="200" alt="Escolher a pasta de destino ao copiar">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/transferencias.png" width="200" alt="Painel de transferências">
+  <img src="docs/screenshots/servidores.png" width="200" alt="Vários servidores guardados">
+  <img src="docs/screenshots/editor.png" width="200" alt="Editor de servidor com aviso de ligação sem cifra">
+  <img src="docs/screenshots/ficheiros-escuro.png" width="200" alt="Tema escuro">
+</p>
+
+<p align="center"><sub>Os servidores, ficheiros e pastas mostrados são fictícios.</sub></p>
+
 ## Funcionalidades
 
 - **Navegação** por pastas com caminho em chips, puxar para actualizar e ordenação por nome, tamanho ou data.
