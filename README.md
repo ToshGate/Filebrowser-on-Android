@@ -1,9 +1,11 @@
 # File Browser para Android
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.3.0-blue)](https://github.com/ToshGate/Filebrowser-on-Android/releases/latest)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)](#requisitos)
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](LICENSE)
-<a href="#desenvolvimento-com-ia"><img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange"></a>
+<p align="center">
+  <a href="https://github.com/ToshGate/Filebrowser-on-Android/releases/latest"><img alt="Versão" src="https://img.shields.io/badge/vers%C3%A3o-1.3.0-blue"></a>
+  <a href="#requisitos"><img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84"></a>
+  <a href="LICENSE"><img alt="Licença" src="https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey"></a>
+  <a href="#desenvolvimento-com-ia"><img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange"></a>
+</p>
 
 Cliente Android nativo para servidores [File Browser](https://github.com/filebrowser/filebrowser): navegar, enviar e descarregar ficheiros no teu servidor a partir do telemóvel.
 
