@@ -1,4 +1,4 @@
-# File Browser para Android
+<h1 align="center">File Browser para Android</h1>
 
 <p align="center">
   <a href="https://github.com/ToshGate/Filebrowser-on-Android/releases/latest"><img alt="Versão" src="https://img.shields.io/badge/vers%C3%A3o-1.3.0-blue"></a>
